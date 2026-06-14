@@ -132,6 +132,20 @@ pip install -r requirements.txt
 cd backend && npm install && cd ..
 ```
 
+### 1b. Configure secrets (required before first run)
+
+**Never commit Wi-Fi passwords, broker IPs, face DBs, or session logs.**
+
+| Component | Template | Copy to (gitignored) |
+|-----------|----------|----------------------|
+| Python vision node | `src/local_config.example.py` | `src/local_config.py` |
+| ESP8266 firmware | `esp8266/vision_servo/secrets.example.h` | `esp8266/vision_servo/secrets.h` |
+| Backend (optional) | `.env.example` | `.env` |
+
+Set your MQTT broker IP in `src/local_config.py` and `secrets.h` so they match.
+
+Also gitignored: `data/` (face enrollments), `logs/` (session evidence).
+
 ### 2. Enroll the Main Speaker
 
 ```bash
@@ -161,8 +175,8 @@ python -m src.vision_node --broker localhost --name Gloria --camera 0
 
 ### 4. Flash ESP8266
 
-1. Open `esp8266/vision_servo/vision_servo.ino` in Arduino IDE
-2. Set Wi-Fi SSID/password and MQTT broker IP (your PC's LAN IP)
+1. Copy `esp8266/vision_servo/secrets.example.h` → `secrets.h` and fill in Wi-Fi + MQTT broker
+2. Open `esp8266/vision_servo/vision_servo.ino` in Arduino IDE
 3. Upload to ESP8266
 
 ## MQTT Topics

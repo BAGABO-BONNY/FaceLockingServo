@@ -1,6 +1,8 @@
 // BENAX Bonny Face-Servo — ESP8266 MQTT servo controller
 // Remove USE_US_TIMER — it breaks ESP8266 Servo timing.
 //
+// Wi-Fi / MQTT credentials: copy secrets.example.h -> secrets.h (gitignored).
+//
 // Wiring:
 //   signal (yellow/orange) -> D5 (GPIO14)
 //   power  (red)           -> VIN (5V)
@@ -15,15 +17,7 @@
 #include <ESP8266WiFi.h>
 #include <PubSubClient.h>
 #include <Servo.h>
-
-// Wi-Fi settings
-const char* WIFI_SSID = "EdNet";
-const char* WIFI_PASSWORD = "Huawei@123";
-// MQTT settings
-const char* MQTT_SERVER = "157.173.101.159";
-const uint16_t MQTT_PORT = 1883;
-const char* MQTT_TOPIC = "vision/Bonny/ne/servo";
-const char* MQTT_CLIENT_ID = "teamalpha-face-servo";
+#include "secrets.h"
 
 // Servo configuration
 const uint8_t SERVO_PIN = 14; // D5

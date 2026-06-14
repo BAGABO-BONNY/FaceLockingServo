@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 // BENAX Single-Speaker Camera Control — MQTT-to-WebSocket relay
-const MQTT_BROKER = process.env.MQTT_BROKER || 'mqtt://157.173.101.159';
+const MQTT_BROKER = process.env.MQTT_BROKER || 'mqtt://localhost';
 const MQTT_TOPIC_VS = 'vision/Bonny/ne/movement';
 const WS_PORT = 9002;
 const HTTP_PORT = 8080; // Port for Dashboard HTML

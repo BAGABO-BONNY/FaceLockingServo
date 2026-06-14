@@ -2,6 +2,7 @@
 Shared configuration for the BENAX Single-Speaker Face Tracking System.
 """
 
+import os
 from pathlib import Path
 
 # --- Project identity ---
@@ -26,8 +27,8 @@ SAMPLES_DEFAULT = 15
 # --- Recognition ---
 DIST_THRESH = 0.60
 
-# --- MQTT (must match ESP8266 firmware) ---
-MQTT_BROKER = "157.173.101.159"
+# --- MQTT (override via env, src/local_config.py, or ESP8266 secrets.h) ---
+MQTT_BROKER = os.environ.get("MQTT_BROKER", "localhost")
 DEFAULT_BROKER = MQTT_BROKER
 MQTT_PORT = 1883
 MQTT_TOPIC = "vision/Bonny/ne/movement"
@@ -55,3 +56,9 @@ PUBLISH_HZ = 20.0
 
 # --- Camera ---
 DEFAULT_CAMERA_INDEX = 1
+
+# Local overrides — copy src/local_config.example.py -> src/local_config.py
+try:
+    from .local_config import *  # noqa: F401,F403
+except ImportError:
+    pass

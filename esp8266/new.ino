@@ -2,29 +2,27 @@
 #include <PubSubClient.h>
 #include <Servo.h>
 
-// --- Configuration ---
-const char* ssid = "RCA";
-const char* password = "";
+// Legacy sketch — prefer esp8266/vision_servo/vision_servo.ino
+// Set credentials here locally only; do not commit real passwords.
 
-const char* mqtt_server = "157.173.101.159"; 
+const char* ssid = "YOUR_WIFI_SSID";
+const char* password = "YOUR_WIFI_PASSWORD";
+const char* mqtt_server = "localhost";
 const int mqtt_port = 1883;
 const char* client_id = "esp8266_team213";
 const char* topic_movement = "vision/team213/movement";
 const char* topic_heartbeat = "vision/team213/heartbeat";
 
-// Servo Configuration
 Servo myServo;
-const int servoPin = D5; 
-int currentAngle = 90;   
+const int servoPin = D5;
+int currentAngle = 90;
 
-// --- Search Mode Variables ---
-bool isSearching = true;         // Start in search mode by default
+bool isSearching = true;
 unsigned long lastSweepTime = 0;
-int sweepStep = 2;       
+int sweepStep = 2;
 
-// --- Watchdog Timer Variables ---
 unsigned long lastFaceDetectTime = 0;
-const unsigned long FACE_TIMEOUT = 2000; // 2 seconds without a face triggers a search
+const unsigned long FACE_TIMEOUT = 2000;
 
 WiFiClient espClient;
 PubSubClient client(espClient);
@@ -53,24 +51,20 @@ void callback(char* topic, byte* payload, unsigned int length) {
   for (int i = 0; i < length; i++) {
     message += (char)payload[i];
   }
-  
-  // Parse the commands and update the Watchdog Timer
+
   if (message.indexOf("MOVE_LEFT") >= 0) {
-    isSearching = false; 
-    lastFaceDetectTime = millis(); // Reset the timer!
-    moveServo(-3);       
-  } 
-  else if (message.indexOf("MOVE_RIGHT") >= 0) {
-    isSearching = false; 
-    lastFaceDetectTime = millis(); // Reset the timer!
-    moveServo(3);        
-  } 
-  else if (message.indexOf("CENTERED") >= 0) {
-    isSearching = false; 
-    lastFaceDetectTime = millis(); // Reset the timer!
-  } 
-  else if (message.indexOf("NO_FACE") >= 0) {
-    isSearching = true;  // Explicit command to start searching
+    isSearching = false;
+    lastFaceDetectTime = millis();
+    moveServo(-3);
+  } else if (message.indexOf("MOVE_RIGHT") >= 0) {
+    isSearching = false;
+    lastFaceDetectTime = millis();
+    moveServo(3);
+  } else if (message.indexOf("CENTERED") >= 0) {
+    isSearching = false;
+    lastFaceDetectTime = millis();
+  } else if (message.indexOf("NO_FACE") >= 0) {
+    isSearching = true;
   }
 }
 
@@ -79,7 +73,7 @@ void reconnect() {
     Serial.print("Attempting MQTT connection...");
     if (client.connect(client_id)) {
       Serial.println("Connected!");
-      client.subscribe(topic_movement); 
+      client.subscribe(topic_movement);
     } else {
       Serial.print("failed, rc=");
       Serial.print(client.state());
@@ -92,7 +86,7 @@ void reconnect() {
 void setup() {
   Serial.begin(115200);
   myServo.attach(servoPin);
-  myServo.write(currentAngle); 
+  myServo.write(currentAngle);
 
   setup_wifi();
   client.setServer(mqtt_server, mqtt_port);
@@ -107,32 +101,27 @@ void loop() {
 
   unsigned long now = millis();
 
-  // --- WATCHDOG TIMER ---
-  // If we aren't currently searching, but it's been more than 2 seconds 
-  // since we last saw a face, force the system back into search mode.
   if (!isSearching && (now - lastFaceDetectTime > FACE_TIMEOUT)) {
     Serial.println("Face lost! Watchdog triggered. Starting search...");
     isSearching = true;
   }
 
-  // --- NON-BLOCKING SEARCH SWEEP ---
   if (isSearching) {
-    if (now - lastSweepTime > 30) { 
+    if (now - lastSweepTime > 30) {
       lastSweepTime = now;
       currentAngle += sweepStep;
 
       if (currentAngle >= 180) {
         currentAngle = 180;
-        sweepStep = -2; 
+        sweepStep = -2;
       } else if (currentAngle <= 0) {
         currentAngle = 0;
-        sweepStep = 2;  
+        sweepStep = 2;
       }
       myServo.write(currentAngle);
     }
   }
 
-  // --- SYSTEM HEARTBEAT ---
   static unsigned long lastHeartbeat = 0;
   if (now - lastHeartbeat > 5000) {
     lastHeartbeat = now;

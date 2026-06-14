@@ -1,15 +1,65 @@
-*.onnx
-*.zip
-venv/Lib/site-packages/absl/flags/__pycache__/_helpers.cpython-313.pyc
-venv/
-venv310/
-db/
-enroll/
-node_modules/
-*.pdf
-dp.txt
+# --- Python ---
 .venv/
 .venv310/
+venv/
+venv310/
 __pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+
+# --- Node ---
+node_modules/
+
+# --- Models & large binaries ---
+*.onnx
+*.zip
+*.pdf
+
+# --- Secrets & local config (never commit) ---
+.env
+.env.*
+!.env.example
+secrets.py
+secrets.h
+src/local_config.py
+esp8266/secrets.py
+esp8266/vision_servo/secrets.h
+
+# --- Face data & session logs (biometric / personal) ---
+data/
+db/
+enroll/
 logs/
 *_history_*.txt
+evidence_*.csv
+evidence_*.json
+
+# --- Misc local artifacts ---
+dp.txt
+*.log
+
+# --- Editor / OS ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# --- Accidental scratch files in repo root ---
+0
+FREEZE
+block
+cd
+ease
+hold
+keep
+python
+smooth
+start
+sweep
+truly
+zero
+targetAngle)
