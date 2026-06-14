@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BENAX — Speaker Tracking Control</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f0f4f8;
+            --card: #ffffff;
+            --primary: #1a56db;
+            --primary-light: #e8effc;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --green: #059669;
+            --red: #dc2626;
+            --orange: #d97706;
+            --blue: #2563eb;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        header {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        header h1 { font-size: 1.25rem; font-weight: 700; color: var(--primary); }
+        header span { font-size: 0.8rem; color: var(--muted); }
+        .badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .badge.on  { background: #d1fae5; color: var(--green); }
+        .badge.off { background: #fee2e2; color: var(--red); }
+
+        main {
+            max-width: 1100px;
+            margin: 24px auto;
+            padding: 0 24px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+        }
+        .card h2 {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--muted);
+            margin-bottom: 16px;
+        }
+
+        /* Movement display */
+        .movement-box {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 32px;
+        }
+        #movement-status {
+            font-size: 3rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            transition: color 0.2s;
+        }
+        .arrow-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 40px;
+            margin: 20px 0;
+        }
+        .arrow {
+            width: 60px; height: 60px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.8rem;
+            background: var(--primary-light);
+            color: var(--muted);
+            transition: all 0.2s;
+        }
+        .arrow.active-left  { background: #fee2e2; color: var(--red); transform: scale(1.15); }
+        .arrow.active-right { background: #dbeafe; color: var(--blue); transform: scale(1.15); }
+        .arrow.active-center{ background: #d1fae5; color: var(--green); transform: scale(1.15); }
+        .cam-icon { font-size: 2.5rem; }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .stat {
+            background: var(--bg);
+            border-radius: 8px;
+            padding: 12px 16px;
+        }
+        .stat label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+        .stat value { font-size: 1.1rem; font-weight: 600; margin-top: 4px; }
+
+        /* Log table */
+        .log-card { grid-column: 1 / -1; }
+        .log-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        .log-table th {
+            text-align: left;
+            padding: 8px 12px;
+            background: var(--bg);
+            color: var(--muted);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .log-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        .log-table tr:hover td { background: var(--primary-light); }
+        .cmd-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+        .cmd-MOVE_LEFT, .cmd-MOVED_LEFT  { background: #fee2e2; color: var(--red); }
+        .cmd-MOVE_RIGHT, .cmd-MOVED_RIGHT { background: #dbeafe; color: var(--blue); }
+        .cmd-CENTERED, .cmd-STOPPED       { background: #d1fae5; color: var(--green); }
+        .cmd-SCAN, .cmd-OUT_OF_FRAME      { background: #fef3c7; color: var(--orange); }
+        #log-body { max-height: 280px; overflow-y: auto; }
+        .empty-log { color: var(--muted); text-align: center; padding: 24px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <h1>BENAX Speaker Tracking</h1>
+        <span>Single-Identity Camera Control &bull; Team 213</span>
+    </div>
+    <div id="connection-status" class="badge off">Disconnected</div>
+</header>
+
+<main>
+    <div class="card movement-box">
+        <h2>Motor Command</h2>
+        <div class="arrow-row">
+            <div class="arrow" id="arrow-left">&#8592;</div>
+            <div class="cam-icon">&#127909;</div>
+            <div class="arrow" id="arrow-right">&#8594;</div>
+        </div>
+        <div id="movement-status">WAITING</div>
+        <div style="margin-top:8px;font-size:0.85rem;color:var(--muted)" id="lock-label">Lock: SCAN</div>
+    </div>
+
+    <div class="card">
+        <h2>Speaker</h2>
+        <div class="stat-grid">
+            <div class="stat"><label>Target</label><div class="value" id="target-info">--</div></div>
+            <div class="stat"><label>Confidence</label><div class="value" id="confidence">--</div></div>
+            <div class="stat"><label>Tracking Error</label><div class="value" id="error-info">--</div></div>
+            <div class="stat"><label>Last Update</label><div class="value" id="timestamp">--:--:--</div></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Position</h2>
+        <div class="stat-grid">
+            <div class="stat"><label>Face Center X</label><div class="value" id="face-x">--</div></div>
+            <div class="stat"><label>Frame Center X</label><div class="value" id="frame-x">--</div></div>
+            <div class="stat"><label>Lock State</label><div class="value" id="lock-state">--</div></div>
+            <div class="stat"><label>Messages</label><div class="value" id="msg-count">0</div></div>
+        </div>
+    </div>
+
+    <div class="card log-card">
+        <h2>Movement Log</h2>
+        <table class="log-table">
+            <thead>
+                <tr><th>Time</th><th>Command</th><th>Speaker</th><th>Confidence</th><th>Error X</th></tr>
+            </thead>
+        </table>
+        <div id="log-body">
+            <table class="log-table"><tbody id="logs"></tbody></table>
+            <div class="empty-log" id="empty-log">Waiting for tracking data...</div>
+        </div>
+    </div>
+</main>
+
+<script>
+    const wsUrl = 'ws://localhost:9002';
+    let ws, msgCount = 0, lastCmd = '';
+
+    const statusEl  = document.getElementById('movement-status');
+    const connEl    = document.getElementById('connection-status');
+    const timeEl    = document.getElementById('timestamp');
+    const confEl    = document.getElementById('confidence');
+    const errorEl   = document.getElementById('error-info');
+    const targetEl  = document.getElementById('target-info');
+    const lockEl    = document.getElementById('lock-label');
+    const lockStateEl = document.getElementById('lock-state');
+    const faceXEl   = document.getElementById('face-x');
+    const frameXEl  = document.getElementById('frame-x');
+    const msgCountEl= document.getElementById('msg-count');
+    const logsEl    = document.getElementById('logs');
+    const emptyLog  = document.getElementById('empty-log');
+    const arrowL    = document.getElementById('arrow-left');
+    const arrowR    = document.getElementById('arrow-right');
+
+    const CMD_COLOR = {
+        'MOVE_LEFT':'#dc2626','MOVED_LEFT':'#dc2626',
+        'MOVE_RIGHT':'#2563eb','MOVED_RIGHT':'#2563eb',
+        'CENTERED':'#059669','STOPPED':'#059669',
+        'SCAN':'#d97706','OUT_OF_FRAME':'#d97706'
+    };
+
+    function connect() {
+        ws = new WebSocket(wsUrl);
+        ws.onopen = () => {
+            connEl.textContent = 'Connected';
+            connEl.className = 'badge on';
+            addLogRow('SYSTEM', 'Connected to backend', '--', '--', '--');
+        };
+        ws.onclose = () => {
+            connEl.textContent = 'Disconnected';
+            connEl.className = 'badge off';
+            setTimeout(connect, 3000);
+        };
+        ws.onmessage = (e) => {
+            try {
+                const data = JSON.parse(e.data);
+                if (data.type === 'STATUS') return;
+                if (data.status) updateDashboard(data);
+            } catch (_) {}
+        };
+    }
+
+    function updateDashboard(data) {
+        const cmd = data.status;
+        statusEl.textContent = cmd;
+        statusEl.style.color = CMD_COLOR[cmd] || '#64748b';
+
+        arrowL.className = 'arrow';
+        arrowR.className = 'arrow';
+        if (cmd.includes('LEFT'))  arrowL.className = 'arrow active-left';
+        if (cmd.includes('RIGHT')) arrowR.className = 'arrow active-right';
+        if (cmd === 'CENTERED' || cmd === 'STOPPED') {
+            arrowL.className = arrowR.className = 'arrow active-center';
+        }
+
+        if (data.target) targetEl.textContent = data.target;
+        if (data.confidence !== undefined) confEl.textContent = (data.confidence * 100).toFixed(1) + '%';
+        if (data.error_x !== undefined) errorEl.textContent = (data.error_x >= 0 ? '+' : '') + data.error_x.toFixed(3);
+        if (data.face_center_x !== undefined) faceXEl.textContent = data.face_center_x;
+        if (data.frame_center_x !== undefined) frameXEl.textContent = data.frame_center_x;
+
+        const lock = data.lock_state || (data.locked ? 'LOCKED' : 'SCAN');
+        lockEl.textContent = 'Lock: ' + lock;
+        lockStateEl.textContent = lock;
+
+        timeEl.textContent = new Date().toLocaleTimeString();
+        msgCount++;
+        msgCountEl.textContent = msgCount;
+
+        if (cmd !== lastCmd) {
+            addLogRow(
+                new Date().toLocaleTimeString(),
+                cmd,
+                data.target || '--',
+                data.confidence !== undefined ? (data.confidence * 100).toFixed(1) + '%' : '--',
+                data.error_x !== undefined ? data.error_x.toFixed(3) : '--'
+            );
+            lastCmd = cmd;
+        }
+    }
+
+    function addLogRow(time, cmd, speaker, conf, err) {
+        emptyLog.style.display = 'none';
+        const tr = document.createElement('tr');
+        const cls = 'cmd-' + cmd;
+        tr.innerHTML = `<td>${time}</td><td><span class="cmd-tag ${cls}">${cmd}</span></td><td>${speaker}</td><td>${conf}</td><td>${err}</td>`;
+        logsEl.insertBefore(tr, logsEl.firstChild);
+        while (logsEl.children.length > 100) logsEl.removeChild(logsEl.lastChild);
+    }
+
+    connect();
+</script>
+</body>
+</html>
